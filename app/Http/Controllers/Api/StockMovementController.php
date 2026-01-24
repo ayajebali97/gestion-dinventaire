@@ -7,6 +7,8 @@ use App\Models\StockMovement;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Http\Controllers\Controller;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class StockMovementController extends Controller
 {
@@ -122,6 +124,168 @@ class StockMovementController extends Controller
                 'top_products' => $topProducts
             ],
             'message' => 'Statistiques récupérées avec succès'
+        ], 200);
+    }
+
+    /**
+     * Ajoute du stock (entrée)
+     */
+    public function add(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'product_id' => 'required|exists:products,id',
+            'quantity' => 'required|integer|min:1',
+            'supplier_id' => 'nullable|exists:suppliers,id',
+            'notes' => 'nullable|string'
+        ]);
+
+        $product = Product::find($validated['product_id']);
+        $product->quantity += $validated['quantity'];
+        $product->save();
+
+        $movement = StockMovement::create([
+            'product_id' => $validated['product_id'],
+            'supplier_id' => $validated['supplier_id'] ?? null,
+            'type' => 'entry',
+            'quantity' => $validated['quantity'],
+            'reason' => $validated['notes'] ?? 'Stock addition'
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => $movement->load(['product', 'supplier']),
+            'product_updated' => $product,
+            'message' => 'Stock ajouté avec succès'
+        ], 201);
+    }
+
+    /**
+     * Retire du stock (sortie)
+     */
+    public function remove(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'product_id' => 'required|exists:products,id',
+            'quantity' => 'required|integer|min:1',
+            'notes' => 'nullable|string'
+        ]);
+
+        $product = Product::find($validated['product_id']);
+        
+        if ($product->quantity < $validated['quantity']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Stock insuffisant',
+                'available' => $product->quantity
+            ], 422);
+        }
+
+        $product->quantity -= $validated['quantity'];
+        $product->save();
+
+        $movement = StockMovement::create([
+            'product_id' => $validated['product_id'],
+            'type' => 'exit',
+            'quantity' => $validated['quantity'],
+            'reason' => $validated['notes'] ?? 'Stock removal'
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => $movement->load(['product', 'supplier']),
+            'product_updated' => $product,
+            'message' => 'Stock retiré avec succès'
+        ], 201);
+    }
+
+    /**
+     * Rapport des produits en sous-stock
+     */
+    public function lowStockReport(): JsonResponse
+    {
+        $lowStockProducts = Product::where('quantity', '<', DB::raw('minimum_stock_level'))
+            ->with('category')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $lowStockProducts,
+            'count' => count($lowStockProducts),
+            'message' => 'Produits en sous-stock'
+        ], 200);
+    }
+
+    /**
+     * Stock par catégorie
+     */
+    public function stockByCategory(): JsonResponse
+    {
+        $stock = Product::with('category')
+            ->selectRaw('category_id, SUM(quantity) as total_quantity, COUNT(*) as product_count, SUM(quantity * price) as total_value')
+            ->groupBy('category_id')
+            ->get()
+            ->map(function ($item) {
+                return [
+                    'category' => $item->category->name,
+                    'product_count' => $item->product_count,
+                    'total_quantity' => $item->total_quantity,
+                    'total_value' => $item->total_value
+                ];
+            });
+
+        return response()->json([
+            'success' => true,
+            'data' => $stock,
+            'message' => 'Stock par catégorie'
+        ], 200);
+    }
+
+    /**
+     * Valeur totale de l'inventaire
+     */
+    public function inventoryValue(): JsonResponse
+    {
+        $inventoryValue = Product::selectRaw('SUM(quantity * price) as total_value, COUNT(*) as total_products, SUM(quantity) as total_quantity')
+            ->first();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'total_value' => $inventoryValue->total_value ?? 0,
+                'total_products' => $inventoryValue->total_products,
+                'total_quantity' => $inventoryValue->total_quantity,
+                'average_value_per_product' => $inventoryValue->total_products > 0 ? ($inventoryValue->total_value ?? 0) / $inventoryValue->total_products : 0
+            ],
+            'message' => 'Valeur d\'inventaire'
+        ], 200);
+    }
+
+    /**
+     * Résumé des mouvements
+     */
+    public function movementSummary(): JsonResponse
+    {
+        $today = Carbon::now()->startOfDay();
+        $week = Carbon::now()->subWeek()->startOfDay();
+        $month = Carbon::now()->subMonth()->startOfDay();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'today' => [
+                    'entries' => StockMovement::where('type', 'entry')->where('created_at', '>=', $today)->sum('quantity'),
+                    'exits' => StockMovement::where('type', 'exit')->where('created_at', '>=', $today)->sum('quantity')
+                ],
+                'week' => [
+                    'entries' => StockMovement::where('type', 'entry')->where('created_at', '>=', $week)->sum('quantity'),
+                    'exits' => StockMovement::where('type', 'exit')->where('created_at', '>=', $week)->sum('quantity')
+                ],
+                'month' => [
+                    'entries' => StockMovement::where('type', 'entry')->where('created_at', '>=', $month)->sum('quantity'),
+                    'exits' => StockMovement::where('type', 'exit')->where('created_at', '>=', $month)->sum('quantity')
+                ]
+            ],
+            'message' => 'Résumé des mouvements'
         ], 200);
     }
 }

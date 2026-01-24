@@ -46,6 +46,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Stock Movements (Enregistrement + historique)
     Route::apiResource('stock-movements', StockMovementController::class, ['only' => ['index', 'store', 'show']]);
-    Route::get('stock-movements/product/{product}/history', [StockMovementController::class, 'productHistory']);
-    Route::get('stock-movements/statistics', [StockMovementController::class, 'statistics']);
+    Route::post('stock-movements/add', [StockMovementController::class, 'add']);
+    Route::post('stock-movements/remove', [StockMovementController::class, 'remove']);
+    Route::get('stock-movements/product/{product}', [StockMovementController::class, 'productHistory']);
+    
+    // Reports
+    Route::get('reports/low-stock', [StockMovementController::class, 'lowStockReport']);
+    Route::get('reports/stock-by-category', [StockMovementController::class, 'stockByCategory']);
+    Route::get('reports/inventory-value', [StockMovementController::class, 'inventoryValue']);
+    Route::get('reports/movement-summary', [StockMovementController::class, 'movementSummary']);
 });
