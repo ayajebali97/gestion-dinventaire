@@ -5,14 +5,21 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'description', 'price', 'quantity', 'minimum_stock_level', 'category_id'];
+    protected $fillable = [
+        'name',
+        'description',
+        'price',
+        'quantity',
+        'minimum_stock_level',
+        'category_id',
+        'supplier_id',
+    ];
 
     protected $casts = [
         'price' => 'decimal:2',
@@ -29,17 +36,15 @@ class Product extends Model
     }
 
     /**
-     * Relation: Un produit a plusieurs fournisseurs
+     * Fournisseur principal du produit (optionnel)
      */
-    public function suppliers(): BelongsToMany
+    public function supplier(): BelongsTo
     {
-        return $this->belongsToMany(Supplier::class, 'product_supplier')
-                    ->withPivot('supply_price')
-                    ->withTimestamps();
+        return $this->belongsTo(Supplier::class);
     }
 
     /**
-     * Relation: Un produit a plusieurs mouvements de stock
+     * Mouvements de stock
      */
     public function stockMovements(): HasMany
     {
@@ -51,14 +56,39 @@ class Product extends Model
      */
     public function isLowStock(): bool
     {
-        return $this->quantity < $this->minimum_stock_level;
+        return $this->quantity <= $this->minimum_stock_level;
     }
 
     /**
-     * Récupère les produits avec stock faible
+     * Alerte stock faible (égal ou sous le seuil minimum).
      */
     public static function lowStockProducts()
     {
-        return self::whereRaw('quantity < minimum_stock_level')->get();
+        return self::with(['category', 'supplier'])
+            ->whereColumn('quantity', '<=', 'minimum_stock_level')
+            ->get();
+    }
+
+    public static function lowStockCount(): int
+    {
+        return self::query()->whereColumn('quantity', '<=', 'minimum_stock_level')->count();
+    }
+
+    public static function outOfStockCount(): int
+    {
+        return self::query()->where('quantity', '<=', 0)->count();
+    }
+
+    /**
+     * Affichage prix en dinar tunisien (DT).
+     */
+    public static function formatDinar(float|string|int|null $amount): string
+    {
+        return number_format((float) $amount, 2, ',', ' ') . ' DT';
+    }
+
+    public function getPriceDtAttribute(): string
+    {
+        return self::formatDinar($this->price);
     }
 }

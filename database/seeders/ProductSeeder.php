@@ -20,7 +20,8 @@ class ProductSeeder extends Seeder
                 'price' => 1299.99,
                 'quantity' => 25,
                 'minimum_stock_level' => 10,
-                'category_id' => 1
+                'category_id' => 1,
+                'supplier_id' => 1,
             ],
             [
                 'name' => 'Souris sans fil',
@@ -28,7 +29,8 @@ class ProductSeeder extends Seeder
                 'price' => 29.99,
                 'quantity' => 150,
                 'minimum_stock_level' => 50,
-                'category_id' => 1
+                'category_id' => 1,
+                'supplier_id' => 1,
             ],
             [
                 'name' => 'Clavier mécanique',
@@ -36,7 +38,8 @@ class ProductSeeder extends Seeder
                 'price' => 149.99,
                 'quantity' => 5,
                 'minimum_stock_level' => 20,
-                'category_id' => 1
+                'category_id' => 1,
+                'supplier_id' => 2,
             ],
             [
                 'name' => 'T-Shirt',
@@ -44,7 +47,8 @@ class ProductSeeder extends Seeder
                 'price' => 24.99,
                 'quantity' => 200,
                 'minimum_stock_level' => 30,
-                'category_id' => 2
+                'category_id' => 2,
+                'supplier_id' => 2,
             ],
             [
                 'name' => 'Jeans',
@@ -52,7 +56,8 @@ class ProductSeeder extends Seeder
                 'price' => 59.99,
                 'quantity' => 80,
                 'minimum_stock_level' => 25,
-                'category_id' => 2
+                'category_id' => 2,
+                'supplier_id' => 3,
             ],
             [
                 'name' => 'Laravel Guide',
@@ -60,7 +65,8 @@ class ProductSeeder extends Seeder
                 'price' => 39.99,
                 'quantity' => 50,
                 'minimum_stock_level' => 15,
-                'category_id' => 3
+                'category_id' => 3,
+                'supplier_id' => 3,
             ],
             [
                 'name' => 'PHP Basics',
@@ -68,7 +74,8 @@ class ProductSeeder extends Seeder
                 'price' => 29.99,
                 'quantity' => 8,
                 'minimum_stock_level' => 20,
-                'category_id' => 3
+                'category_id' => 3,
+                'supplier_id' => 4,
             ],
             [
                 'name' => 'Café Premium',
@@ -76,7 +83,8 @@ class ProductSeeder extends Seeder
                 'price' => 12.99,
                 'quantity' => 300,
                 'minimum_stock_level' => 100,
-                'category_id' => 4
+                'category_id' => 4,
+                'supplier_id' => 4,
             ],
         ];
 

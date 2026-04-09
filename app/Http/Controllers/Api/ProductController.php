@@ -14,7 +14,7 @@ class ProductController extends Controller
      */
     public function index(): JsonResponse
     {
-        $products = Product::with(['category', 'suppliers', 'stockMovements'])->get();
+        $products = Product::with(['category', 'supplier', 'stockMovements'])->get();
         
         return response()->json([
             'success' => true,
@@ -34,10 +34,11 @@ class ProductController extends Controller
             'price' => 'required|numeric|min:0.01',
             'quantity' => 'required|integer|min:0',
             'minimum_stock_level' => 'required|integer|min:0',
-            'category_id' => 'required|exists:categories,id'
+            'category_id' => 'required|exists:categories,id',
+            'supplier_id' => 'nullable|exists:suppliers,id',
         ]);
 
-        $product = Product::create($validated);
+        $product = Product::create($validated)->load(['category', 'supplier']);
 
         return response()->json([
             'success' => true,
@@ -51,7 +52,7 @@ class ProductController extends Controller
      */
     public function show(Product $product): JsonResponse
     {
-        $product->load(['category', 'suppliers', 'stockMovements']);
+        $product->load(['category', 'supplier', 'stockMovements']);
 
         return response()->json([
             'success' => true,
@@ -71,10 +72,12 @@ class ProductController extends Controller
             'price' => 'sometimes|numeric|min:0.01',
             'quantity' => 'sometimes|integer|min:0',
             'minimum_stock_level' => 'sometimes|integer|min:0',
-            'category_id' => 'sometimes|exists:categories,id'
+            'category_id' => 'sometimes|exists:categories,id',
+            'supplier_id' => 'nullable|exists:suppliers,id',
         ]);
 
         $product->update($validated);
+        $product->load(['category', 'supplier']);
 
         return response()->json([
             'success' => true,
@@ -111,29 +114,4 @@ class ProductController extends Controller
         ], 200);
     }
 
-    /**
-     * Associe des fournisseurs à un produit
-     */
-    public function attachSuppliers(Request $request, Product $product): JsonResponse
-    {
-        $validated = $request->validate([
-            'suppliers' => 'required|array',
-            'suppliers.*.supplier_id' => 'required|exists:suppliers,id',
-            'suppliers.*.supply_price' => 'nullable|numeric|min:0'
-        ]);
-
-        foreach ($validated['suppliers'] as $supplier) {
-            $product->suppliers()->syncWithoutDetaching([
-                $supplier['supplier_id'] => ['supply_price' => $supplier['supply_price'] ?? null]
-            ]);
-        }
-
-        $product->load('suppliers');
-
-        return response()->json([
-            'success' => true,
-            'data' => $product,
-            'message' => 'Fournisseurs associés avec succès'
-        ], 200);
-    }
 }

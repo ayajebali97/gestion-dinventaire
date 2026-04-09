@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Supplier extends Model
@@ -13,14 +12,9 @@ class Supplier extends Model
 
     protected $fillable = ['name', 'email', 'phone', 'address'];
 
-    /**
-     * Relation: Un fournisseur a plusieurs produits
-     */
-    public function products(): BelongsToMany
+    public function products(): HasMany
     {
-        return $this->belongsToMany(Product::class, 'product_supplier')
-                    ->withPivot('supply_price')
-                    ->withTimestamps();
+        return $this->hasMany(Product::class);
     }
 
     /**
